@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paris en minutes</title>
+<meta name="claude:search" content="Carte animée des transports parisiens de 1836 à 2026, où la distance au centre est un temps de trajet et non des kilomètres. Métro, RER, trains, trams et navettes, à filtrer. On choisit une station de départ, on fait défiler les années, et la ville se contracte à chaque ouverture. Fond bleu émail, ville blanche, lignes aux couleurs officielles. Aussi appelée carte isochrone, anamorphose ou cartogramme temporel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#0f2f7a;--creux:#0a2462;--encre:#fdfcf6;--doux:#c3d0f2;--accent:#ffcd00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--encre);font:400 17px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#scene{position:relative;height:100vh;height:100dvh;min-height:600px;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+#carte{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer}
+.haut,.bas{position:relative;pointer-events:none;padding:14px 18px;width:100%;max-width:1240px;margin:0 auto}
+.haut{display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:start}
+.haut h1{font-size:18px;font-weight:600;line-height:1.3}
+#an{font-size:clamp(56px,11vw,104px);font-weight:800;line-height:.95;font-variant-numeric:tabular-nums}
+#fait{max-width:21em;line-height:1.3;min-height:2.6em}
+.haut>div:first-child{justify-self:start;background:var(--fond);border-radius:4px;padding:8px 14px 10px;margin:-8px -14px 0}
+.depart{pointer-events:auto;display:grid;font-size:14px;color:var(--doux);justify-items:end;text-shadow:0 0 4px var(--fond),0 0 4px var(--fond)}
+@media(max-width:700px){.haut{background:var(--fond)}#fait{min-height:5.2em}}
+.depart select{width:min(46vw,250px);height:44px;padding:0 10px;font-size:16px;font-weight:600;color:var(--encre);background:var(--creux);border:0;border-radius:4px}
+.depart option{background:var(--creux)}
+.zoom{display:flex;gap:6px;margin-top:8px}
+.zoom button,#jouer{width:44px;height:44px;border:0;border-radius:4px;background:var(--creux);cursor:pointer;display:grid;place-items:center}
+.zoom button{font-size:24px;line-height:1}
+.bas{background:var(--creux);max-width:none;pointer-events:auto;padding-block:10px 12px}
+.bas>div{max-width:1204px;margin:0 auto;display:grid;grid-template-columns:52px 1fr;gap:4px 14px;align-items:center}
+#bilan{grid-column:1/-1;line-height:1.3}
+#bilan b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+#nb{font-variant-numeric:tabular-nums}
+.modes{grid-column:1/-1;display:flex;gap:6px}
+.modes button{height:44px;padding:0 13px;border:0;border-radius:4px;background:var(--fond);color:var(--doux);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:line-through}
+.modes [aria-pressed=true]{background:var(--encre);color:#0a2462;text-decoration:none}
+@media(max-width:420px){.modes button{padding:0 9px;flex:auto}}
+#jouer{width:52px;height:52px;background:var(--accent);color:#0a2462;border-radius:50%}
+#jouer svg{width:22px;height:22px;fill:currentColor}
+.frise{position:relative;height:74px}
+.frise svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.frise input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.frise:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:4px}
+</style>
+<main id="scene">
+  <canvas id="carte" role="img" aria-label="Carte de Paris déformée selon le temps de trajet depuis la station choisie"></canvas>
+  <div class="haut">
+    <div>
+      <h1>Paris en minutes</h1>
+      <div id="an">1836</div>
+      <p id="fait"></p>
+    </div>
+    <div class="depart">
+      <label for="station">Au départ de</label>
+      <select id="station"></select>
+      <div class="zoom"><button id="moins" aria-label="Dézoomer">−</button><button id="plus" aria-label="Zoomer">+</button></div>
+    </div>
+  </div>
+  <div></div>
+  <div class="bas"><div>
+    <p id="bilan"><b id="moy"></b> en moyenne vers les <span id="nb"></span> stations à moins de 15 km</p>
+    <div class="modes" role="group" aria-label="Transports pris en compte"><button aria-pressed="true">Métro</button><button aria-pressed="true">RER et trains</button><button aria-pressed="true">Trams</button><button aria-pressed="true">Navettes</button></div>
+    <button id="jouer" aria-label="Lecture"></button>
+    <div class="frise"><svg id="courbe" aria-hidden="true"></svg><input id="annee" type="range" min="1836" max="2026" value="1836" aria-label="Année"></div>
+  </div></div>
+</main>
+
+<style>
+.methode{background:#fdfcf6;color:#0a2462;padding:44px 18px 56px}
+.methode>div{max-width:1100px;margin:0 auto;display:grid;gap:28px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.methode h2{font-size:32px;line-height:1.05;font-weight:800;grid-column:1/-1}
+.methode p{max-width:62ch}
+.methode a{color:#0f2f7a}
+</style>
+<section class="methode"><div>
+  <h2>Ici, la distance est un temps de trajet</h2>
+  <p>Chaque lieu garde sa direction réelle par rapport au départ. Seul son éloignement change : il vaut le nombre de minutes du trajet le plus rapide, en transport, à pied, ou en mélangeant les deux. En 1836, tout se fait à pied, donc la carte a la forme de la vraie. Touchez une station pour repartir de là.</p>
+  <p>Les temps sont des estimations. Arrêts compris, on compte 25 km/h en métro, 40 sur la ligne 14 actuelle, 45 en RER et en train, 18 en tram, 4,5 à pied. S'ajoute l'accès et l'attente : 4 minutes en métro et en tram, 6 en RER, 8 en train. Ces valeurs sont celles d'aujourd'hui et restent fixes, pour ne montrer que l'effet du réseau. Un train de 1850 était bien plus rare et plus lent.</p>
+  <p>Les bus manquent, faute d'avoir trouvé un historique ouvert de leurs lignes. Les anciens tramways disparus dans les années 1930, la Petite Ceinture, les stations fantômes et les fermetures de guerre ne sont pas dessinés. La ligne 18, attendue en 2027, non plus. Les lignes grises sont les trains qui ont précédé le RER. La Seine est un tracé simplifié.</p>
+  <p>Stations et tracés : <a href="https://data.iledefrance-mobilites.fr/explore/dataset/emplacement-des-gares-idf/">Île-de-France Mobilités</a>, Licence Ouverte 2.0. Dates corrigées avec les chronologies de Wikipédia, CC BY-SA 4.0 : <a href="https://fr.wikipedia.org/wiki/Chronologie_du_m%C3%A9tro_de_Paris">métro</a>, <a href="https://fr.wikipedia.org/wiki/Chronologie_du_r%C3%A9seau_express_r%C3%A9gional_d%27%C3%8Ele-de-France">RER</a> et <a href="https://fr.wikipedia.org/wiki/Chronologie_du_tramway_d%27%C3%8Ele-de-France">tramway</a>. Contour de Paris : <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a>.</p>
+</div></section>
+
+<script src="data/reseau.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/carte.js"></script>
+</body>
+</html>
